@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Мій розклад | Фільтр за датою та предметом</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', 'Inter', -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #eef2f9 0%, #e0e8f2 100%);
+            min-height: 100vh;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1a2a3f, #1e3a5f);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+
+        .header .sub {
+            color: #2c3e4e;
+            margin-top: 0.3rem;
+            opacity: 0.8;
+        }
+
+        /* Фільтри */
+        .filters-section {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1.2rem 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.2rem;
+            align-items: flex-end;
+        }
+
+        .filter-group {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .filter-group label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #5a6e85;
+            margin-bottom: 0.4rem;
+        }
+
+        .filter-group input,
+        .filter-group select {
+            width: 100%;
+            padding: 0.7rem 1rem;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 1rem;
+            font-size: 0.95rem;
+            background: #fefefe;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .filter-group input:focus,
+        .filter-group select:focus {
+            outline: none;
+            border-color: #2c6b9e;
+            box-shadow: 0 0 0 3px rgba(44, 107, 158, 0.1);
+        }
+
+        .filter-group input[type="date"] {
+            font-family: monospace;
+        }
+
+        .btn-reset {
+            background: #eef2f7;
+            border: none;
+            padding: 0.7rem 1.5rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            color: #2c5a7a;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.85rem;
+        }
+
+        .btn-reset:hover {
+            background: #e2e9f2;
+            transform: translateY(-1px);
+        }
+
+        .info-badge {
+            background: #e9f3e6;
+            padding: 0.4rem 1rem;
+            border-radius: 2rem;
+            font-size: 0.8rem;
+            color: #2b6e3c;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Навігація по датах */
+        .date-nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            justify-content: center;
+            margin-bottom: 2rem;
+        }
+
+        .nav-btn {
+            background: white;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 2rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+            color: #2c5a7a;
+        }
+
+        .nav-btn:hover {
+            background: #e6edf5;
+            transform: translateY(-1px);
+        }
+
+        .nav-btn.active {
+            background: #1e3c5c;
+            color: white;
+            box-shadow: 0 4px 12px rgba(30,60,92,0.3);
+        }
+
+        /* Сітка розкладу */
+        .schedule-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.8rem;
+        }
+
+        @media (max-width: 780px) {
+            .schedule-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .day-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(2px);
+            border-radius: 1.8rem;
+            overflow: hidden;
+            box-shadow: 0 18px 32px -12px rgba(0, 0, 0, 0.15);
+            transition: all 0.2s;
+            border: 1px solid rgba(255,255,240,0.7);
+        }
+
+        .day-header {
+            padding: 1.2rem 1.5rem;
+            background: #f8fafd;
+            border-bottom: 2px solid #e2edf7;
+        }
+
+        .day-header h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #1e2f3f;
+        }
+
+        .day-header .date-detail {
+            font-size: 0.8rem;
+            color: #6c819a;
+            margin-top: 0.2rem;
+        }
+
+        .lessons-list {
+            padding: 0.5rem 0 1rem 0;
+        }
+
+        .lesson-item {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid #e9edf2;
+            transition: background 0.15s;
+        }
+
+        .lesson-item:hover {
+            background: #f5f9ff;
+        }
+
+        .lesson-time {
+            font-weight: 800;
+            font-size: 1rem;
+            color: #1f6392;
+            background: #eef3fc;
+            display: inline-block;
+            padding: 0.2rem 0.9rem;
+            border-radius: 40px;
+            margin-bottom: 0.65rem;
+        }
+
+        .lesson-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #0e2a3b;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 10px;
+            margin-bottom: 6px;
+        }
+
+        .lesson-type {
+            font-size: 0.7rem;
+            background: #dee6ef;
+            padding: 0.2rem 0.7rem;
+            border-radius: 30px;
+            font-weight: 600;
+            color: #2c5a7a;
+            text-transform: uppercase;
+        }
+
+        .lesson-details {
+            color: #3f5568;
+            font-size: 0.85rem;
+            margin-top: 0.3rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .lesson-group {
+            background: #eef2f6;
+            padding: 0.2rem 0.7rem;
+            border-radius: 20px;
+            font-family: monospace;
+            font-size: 0.75rem;
+        }
+
+        .empty-message {
+            padding: 2rem 1.5rem;
+            text-align: center;
+            color: #6c819a;
+            font-weight: 500;
+            background: #fbfdff;
+            border-radius: 1.5rem;
+            margin: 1rem;
+            font-style: italic;
+        }
+
+        .audience-info {
+            background: #e9f3e6;
+            margin: 0.8rem 1.5rem 1rem 1.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            display: inline-block;
+            color: #2b6e3c;
+        }
+
+        .filter-summary {
+            margin-bottom: 1rem;
+            font-size: 0.85rem;
+            color: #4a627a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 3rem;
+            color: #5d7184;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>📚 РОЗКЛАД ЗАНЯТЬ</h1>
+        <div class="sub">Автоматика · Мехатроніка · Теплотехніка | Онлайн-аудиторія</div>
+    </div>
+
+    <!-- Фільтри -->
+    <div class="filters-section">
+        <div class="filter-group">
+            <label>📅 ДАТА</label>
+            <input type="date" id="dateFilter" value="">
+        </div>
+        <div class="filter-group">
+            <label>📖 ПРЕДМЕТ</label>
+            <select id="subjectFilter">
+                <option value="">Всі предмети</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>👥 ГРУПА</label>
+            <select id="groupFilter">
+                <option value="">Всі групи</option>
+            </select>
+        </div>
+        <button class="btn-reset" id="resetFiltersBtn">Скинути фільтри</button>
+    </div>
+
+    <!-- Навігація швидких дат -->
+    <div class="date-nav" id="dateNav">
+        <button class="nav-btn" data-days="0">📌 Сьогодні</button>
+        <button class="nav-btn" data-days="1">➡️ Завтра</button>
+        <button class="nav-btn" data-days="2">➕ Післязавтра</button>
+    </div>
+
+    <div class="filter-summary" id="filterSummary"></div>
+
+    <div class="schedule-grid" id="scheduleGrid"></div>
+    <footer>🎓 Ви можете обрати будь-яку дату або фільтрувати за предметом/групою</footer>
+</div>
+
+<script>
+    // ======================= ДАНІ РОЗКЛАДУ =======================
+    const scheduleData = [
+        // БЕРЕЗЕНЬ
+        { date: "2026-03-11", timeStart: "11:15", timeEnd: "12:35", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-2гр" },
+        { date: "2026-03-11", timeStart: "12:50", timeEnd: "14:10", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-1гр" },
+        { date: "2026-03-12", timeStart: "08:15", timeEnd: "09:35", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-2гр" },
+        { date: "2026-03-12", timeStart: "09:45", timeEnd: "11:05", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-1гр" },
+        { date: "2026-03-13", timeStart: "12:50", timeEnd: "14:10", type: "Практичне", subject: "Теплотехніка та гідравлика", groups: "бак-208-3к ск.т" },
+        { date: "2026-03-16", timeStart: "08:15", timeEnd: "09:35", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-2гр" },
+        { date: "2026-03-16", timeStart: "09:45", timeEnd: "11:05", type: "Практичне", subject: "Теплотехніка та гідравлика", groups: "бак-208-3к ск.т" },
+        { date: "2026-03-16", timeStart: "11:15", timeEnd: "12:35", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-1гр" },
+        { date: "2026-03-19", timeStart: "08:15", timeEnd: "09:35", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-1гр" },
+        { date: "2026-03-19", timeStart: "11:15", timeEnd: "12:35", type: "Практичне", subject: "Теплотехніка та гідравлика", groups: "бак-208-3к ск.т" },
+        { date: "2026-03-19", timeStart: "12:50", timeEnd: "14:10", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-2гр" },
+        { date: "2026-03-23", timeStart: "08:15", timeEnd: "09:35", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-2гр" },
+        { date: "2026-03-23", timeStart: "09:45", timeEnd: "11:05", type: "Практичне", subject: "Теплотехніка та гідравлика", groups: "бак-208-3к ск.т" },
+        { date: "2026-03-23", timeStart: "11:15", timeEnd: "12:35", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-1гр" },
+        { date: "2026-03-25", timeStart: "11:15", timeEnd: "12:35", type: "Лекція", subject: "Електропривід машин та електротехнології", groups: "бак-208-3к-1гр, бак-208-3к-2гр" },
+        { date: "2026-03-26", timeStart: "08:15", timeEnd: "09:35", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-1гр" },
+        { date: "2026-03-26", timeStart: "11:15", timeEnd: "12:35", type: "Практичне", subject: "Теплотехніка та гідравлика", groups: "бак-208-3к ск.т" },
+        { date: "2026-03-26", timeStart: "12:50", timeEnd: "14:10", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-2гр" },
+        { date: "2026-03-30", timeStart: "08:15", timeEnd: "09:35", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-2гр" },
+        { date: "2026-03-30", timeStart: "09:45", timeEnd: "11:05", type: "Практичне", subject: "Теплотехніка та гідравлика", groups: "бак-208-3к ск.т" },
+        { date: "2026-03-30", timeStart: "11:15", timeEnd: "12:35", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-1гр" },
+        // КВІТЕНЬ
+        { date: "2026-04-02", timeStart: "08:15", timeEnd: "09:35", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-1гр" },
+        { date: "2026-04-02", timeStart: "11:15", timeEnd: "12:35", type: "Практичне", subject: "Теплотехніка та гідравлика", groups: "бак-208-3к ск.т" },
+        { date: "2026-04-02", timeStart: "12:50", timeEnd: "14:10", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-2гр" },
+        { date: "2026-04-06", timeStart: "08:15", timeEnd: "09:35", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-2гр" },
+        { date: "2026-04-06", timeStart: "09:45", timeEnd: "11:05", type: "Практичне", subject: "Теплотехніка та гідравлика", groups: "бак-208-3к ск.т" },
+        { date: "2026-04-06", timeStart: "11:15", timeEnd: "12:35", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-1гр" },
+        { date: "2026-04-06", timeStart: "14:20", timeEnd: "15:40", type: "Лекція", subject: "Теплотехніка та гідравлика", groups: "бак-заочна -208-3к ск.т" },
+        { date: "2026-04-06", timeStart: "16:00", timeEnd: "17:20", type: "Лекція", subject: "Теплотехніка та гідравлика", groups: "бак-заочна -208-3к ск.т" },
+        { date: "2026-04-07", timeStart: "08:15", timeEnd: "09:35", type: "Лекція", subject: "Теплотехніка та гідравлика", groups: "бак-заочна -208-3к ск.т" },
+        { date: "2026-04-07", timeStart: "09:45", timeEnd: "11:05", type: "Лекція", subject: "Теплотехніка та гідравлика", groups: "бак-заочна -208-3к ск.т" },
+        { date: "2026-04-08", timeStart: "09:45", timeEnd: "11:05", type: "Лекція", subject: "Теплотехніка та гідравлика", groups: "бак-заочна -208-3к ск.т" },
+        { date: "2026-04-08", timeStart: "11:15", timeEnd: "12:35", type: "Лекція", subject: "Електропривід машин та електротехнології", groups: "бак-208-3к-1гр, бак-208-3к-2гр" },
+        { date: "2026-04-09", timeStart: "08:15", timeEnd: "09:35", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-1гр" },
+        { date: "2026-04-09", timeStart: "09:45", timeEnd: "11:05", type: "Практичне", subject: "Теплотехніка та гідравлика", groups: "бак-заочна -208-3к ск.т" },
+        { date: "2026-04-09", timeStart: "11:15", timeEnd: "12:35", type: "Практичне", subject: "Теплотехніка та гідравлика", groups: "бак-208-3к ск.т" },
+        { date: "2026-04-09", timeStart: "12:50", timeEnd: "14:10", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-2гр" },
+        { date: "2026-04-13", timeStart: "08:15", timeEnd: "09:35", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-2гр" },
+        { date: "2026-04-13", timeStart: "09:45", timeEnd: "11:05", type: "Практичне", subject: "Теплотехніка та гідравлика", groups: "бак-208-3к ск.т" },
+        { date: "2026-04-13", timeStart: "11:15", timeEnd: "12:35", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-1гр" },
+        { date: "2026-04-13", timeStart: "14:20", timeEnd: "15:40", type: "Практичне", subject: "Теплотехніка та гідравлика", groups: "бак-заочна -208-3к ск.т" },
+        { date: "2026-04-14", timeStart: "09:45", timeEnd: "11:05", type: "Практичне", subject: "Теплотехніка та гідравлика", groups: "бак-заочна -208-3к ск.т" },
+        { date: "2026-04-16", timeStart: "08:15", timeEnd: "09:35", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-1гр" },
+        { date: "2026-04-16", timeStart: "09:45", timeEnd: "11:05", type: "ЗАЛІК", subject: "Теплотехніка та гідравлика", groups: "бак-заочна -208-3к ск.т" },
+        { date: "2026-04-16", timeStart: "11:15", timeEnd: "12:35", type: "Практичне", subject: "Теплотехніка та гідравлика", groups: "бак-208-3к ск.т" },
+        { date: "2026-04-16", timeStart: "12:50", timeEnd: "14:10", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-2гр" },
+        { date: "2026-04-20", timeStart: "08:15", timeEnd: "09:35", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-2гр" },
+        { date: "2026-04-20", timeStart: "09:45", timeEnd: "11:05", type: "Практичне", subject: "Теплотехніка та гідравлика", groups: "бак-208-3к ск.т" },
+        { date: "2026-04-20", timeStart: "11:15", timeEnd: "12:35", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-1гр" },
+        { date: "2026-04-22", timeStart: "11:15", timeEnd: "12:35", type: "Лекція", subject: "Електропривід машин та електротехнології", groups: "бак-208-3к-1гр, бак-208-3к-2гр" },
+        { date: "2026-04-23", timeStart: "08:15", timeEnd: "09:35", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-1гр" },
+        { date: "2026-04-23", timeStart: "11:15", timeEnd: "12:35", type: "Практичне", subject: "Теплотехніка та гідравлика", groups: "бак-208-3к ск.т" },
+        { date: "2026-04-23", timeStart: "12:50", timeEnd: "14:10", type: "Практичне", subject: "Автоматика та мехатроніка", groups: "бак-208-4к-2гр" }
+    ];
+
+    // Отримуємо унікальні предмети та групи для фільтрів
+    function getUniqueSubjects() {
+        const subjects = new Set(scheduleData.map(item => item.subject));
+        return Array.from(subjects).sort();
+    }
+
+    function getUniqueGroups() {
+        const groups = new Set();
+        scheduleData.forEach(item => {
+            const groupList = item.groups.split(',').map(g => g.trim());
+            groupList.forEach(g => groups.add(g));
+        });
+        return Array.from(groups).sort();
+    }
+
+    // Фільтрація даних за датою, предметом та групою
+    function filterSchedule(date, subject, group) {
+        let filtered = [...scheduleData];
+        
+        if (date) {
+            filtered = filtered.filter(item => item.date === date);
+        }
+        
+        if (subject) {
+            filtered = filtered.filter(item => item.subject === subject);
+        }
+        
+        if (group) {
+            filtered = filtered.filter(item => {
+                const groupsArray = item.groups.split(',').map(g => g.trim());
+                return groupsArray.includes(group);
+            });
+        }
+        
+        return filtered.sort((a,b) => a.timeStart.localeCompare(b.timeStart));
+    }
+
+    // Групування за датою
+    function groupByDate(lessons) {
+        const grouped = new Map();
+        lessons.forEach(lesson => {
+            if (!grouped.has(lesson.date)) {
+                grouped.set(lesson.date, []);
+            }
+            grouped.get(lesson.date).push(lesson);
+        });
+        return grouped;
+    }
+
+    // Форматування дати
+    function formatDateFull(dateStr) {
+        const date = new Date(dateStr);
+        const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+        let formatted = date.toLocaleDateString('uk-UA', options);
+        return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    // Рендер розкладу
+    function renderSchedule(lessons) {
+        const grouped = groupByDate(lessons);
+        const dates = Array.from(grouped.keys()).sort();
+        
+        if (dates.length === 0) {
+            document.getElementById('scheduleGrid').innerHTML = `
+                <div style="grid-column:1/-1; text-align:center; padding:3rem;">
+                    <div class="empty-message" style="margin:0;">📭 Немає занять, які відповідають обраним фільтрам.<br>Спробуйте змінити дату або скинути фільтри.</div>
+                </div>
+            `;
+            return;
+        }
+        
+        let gridHtml = '';
+        dates.forEach(date => {
+            const dayLessons = grouped.get(date);
+            const formattedHeader = formatDateFull(date);
+            
+            let lessonsHtml = '';
+            dayLessons.forEach(lesson => {
+                lessonsHtml += `
+                    <div class="lesson-item">
+                        <div class="lesson-time">🕒 ${lesson.timeStart} – ${lesson.timeEnd}</div>
+                        <div class="lesson-title">
+                            ${escapeHtml(lesson.subject)}
+                            <span class="lesson-type">${escapeHtml(lesson.type)}</span>
+                        </div>
+                        <div class="lesson-details">
+                            <span>👥 ${escapeHtml(lesson.groups)}</span>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            gridHtml += `
+                <div class="day-card">
+                    <div class="day-header">
+                        <h2>📅 ${formattedHeader}</h2>
+                        <div class="date-detail">${dayLessons.length} заняття</div>
+                    </div>
+                    <div class="lessons-list">
+                        ${lessonsHtml}
+                    </div>
+                    <div class="audience-info">💻 Аудиторія: онлайн (посилання в освітньому порталі)</div>
+                </div>
+            `;
+        });
+        
+        document.getElementById('scheduleGrid').innerHTML = gridHtml;
+    }
+
+    // Оновлення фільтрів та відображення
+    let currentDate = null;
+    let currentSubject = '';
+    let currentGroup = '';
+    
+    function updateDisplay() {
+        const filtered = filterSchedule(currentDate, currentSubject, currentGroup);
+        renderSchedule(filtered);
+        
+        // Оновлюємо текст підсумку
+        const summaryParts = [];
+        if (currentDate) summaryParts.push(`дата: ${formatDateFull(currentDate)}`);
+        if (currentSubject) summaryParts.push(`предмет: ${currentSubject}`);
+        if (currentGroup) summaryParts.push(`група: ${currentGroup}`);
+        
+        const summaryText = summaryParts.length ? `🔍 Фільтр: ${summaryParts.join(' · ')}` : '📋 Показано всі заняття (виберіть дату або предмет для фільтрації)';
+        document.getElementById('filterSummary').innerHTML = `<span class="info-badge">${summaryText}</span>`;
+        
+        // Підсвічуємо активну кнопку навігації (якщо вибрана стандартна дата)
+        highlightNavButton();
+    }
+    
+    function highlightNavButton() {
+        const todayStr = getLocalDateString(new Date());
+        const tomorrowStr = getLocalDateString(getDateWithOffset(1));
+        const afterTomorrowStr = getLocalDateString(getDateWithOffset(2));
+        
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.classList.remove('active');
+            const days = parseInt(btn.dataset.days);
+            if (days === 0 && currentDate === todayStr) btn.classList.add('active');
+            if (days === 1 && currentDate === tomorrowStr) btn.classList.add('active');
+            if (days === 2 && currentDate === afterTomorrowStr) btn.classList.add('active');
+        });
+    }
+    
+    function getLocalDateString(date) {
+        const year = date.getFullYear();
+        const month = (date.getMonth() + 1).toString().padStart(2, '0');
+        const day = date.getDate().toString().padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+    
+    function getDateWithOffset(days) {
+        const date = new Date();
+        date.setDate(date.getDate() + days);
+        return date;
+    }
+    
+    // Заповнення селектів
+    function populateFilters() {
+        const subjectSelect = document.getElementById('subjectFilter');
+        const groupSelect = document.getElementById('groupFilter');
+        
+        const subjects = getUniqueSubjects();
+        subjects.forEach(subj => {
+            const option = document.createElement('option');
+            option.value = subj;
+            option.textContent = subj;
+            subjectSelect.appendChild(option);
+        });
+        
+        const groups = getUniqueGroups();
+        groups.forEach(grp => {
+            const option = document.createElement('option');
+            option.value = grp;
+            option.textContent = grp;
+            groupSelect.appendChild(option);
+        });
+    }
+    
+    // Ініціалізація слухачів
+    function initEventListeners() {
+        const dateInput = document.getElementById('dateFilter');
+        const subjectSelect = document.getElementById('subjectFilter');
+        const groupSelect = document.getElementById('groupFilter');
+        const resetBtn = document.getElementById('resetFiltersBtn');
+        
+        dateInput.addEventListener('change', (e) => {
+            currentDate = e.target.value || null;
+            currentSubject = '';
+            currentGroup = '';
+            subjectSelect.value = '';
+            groupSelect.value = '';
+            updateDisplay();
+        });
+        
+        subjectSelect.addEventListener('change', (e) => {
+            currentSubject = e.target.value || '';
+            if (currentSubject) {
+                currentDate = null;
+                dateInput.value = '';
+                currentGroup = '';
+                groupSelect.value = '';
+            }
+            updateDisplay();
+        });
+        
+        groupSelect.addEventListener('change', (e) => {
+            currentGroup = e.target.value || '';
+            if (currentGroup) {
+                currentDate = null;
+                dateInput.value = '';
+                currentSubject = '';
+                subjectSelect.value = '';
+            }
+            updateDisplay();
+        });
+        
+        resetBtn.addEventListener('click', () => {
+            currentDate = null;
+            currentSubject = '';
+            currentGroup = '';
+            dateInput.value = '';
+            subjectSelect.value = '';
+            groupSelect.value = '';
+            updateDisplay();
+        });
+        
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const days = parseInt(btn.dataset.days);
+                const targetDate = getDateWithOffset(days);
+                currentDate = getLocalDateString(targetDate);
+                currentSubject = '';
+                currentGroup = '';
+                dateInput.value = currentDate;
+                subjectSelect.value = '';
+                groupSelect.value = '';
+                updateDisplay();
+            });
+        });
+    }
+    
+    // Запуск
+    function init() {
+        populateFilters();
+        initEventListeners();
+        // за замовчуванням показуємо сьогодні
+        const todayStr = getLocalDateString(new Date());
+        currentDate = todayStr;
+        document.getElementById('dateFilter').value = todayStr;
+        updateDisplay();
+    }
+    
+    init();
+</script>
+</body>
+</html>
